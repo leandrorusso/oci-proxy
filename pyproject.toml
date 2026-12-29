@@ -1,0 +1,79 @@
+[project]
+name = "oci-proxy"
+version = "0.1.0"
+description = "Publish and install private packages using a Docker (OCI) registry as storage"
+requires-python = ">=3.12"
+dependencies = [
+    "cachetools>=6",
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "pydantic>=2.12,<3",
+    "pydantic-settings>=2.12,<3",
+    "semver>=3,<4",
+    "uvicorn>=0.40,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "bcrypt",
+    "cryptography",
+    "import-linter",
+    "mypy",
+    "pyjwt",
+    "pytest",
+    "ruff",
+    "types-cachetools",
+]
+
+[project.scripts]
+oci-proxy = "oci_proxy.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["oci_proxy*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "TID251"]
+
+# Each library is known to one place only, so that replacing it changes nothing else.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"httpx".msg = "Use oci_proxy.core.registry"
+"cachetools".msg = "Use oci_proxy.core.cache"
+"pydantic".msg = "Use oci_proxy.core.config"
+"pydantic_settings".msg = "Use oci_proxy.core.config"
+"semver".msg = "Use oci_proxy.ecosystems.npm.names"
+
+[tool.ruff.lint.per-file-ignores]
+"oci_proxy/core/registry/*" = ["TID251"]
+"oci_proxy/core/cache.py" = ["TID251"]
+"oci_proxy/core/config.py" = ["TID251"]
+"oci_proxy/ecosystems/npm/names.py" = ["TID251"]
+"tests/*" = ["TID251"]
+
+[tool.mypy]
+packages = ["oci_proxy"]
+disallow_untyped_defs = true
+plugins = ["pydantic.mypy"]
+
+[tool.importlinter]
+root_package = "oci_proxy"
+
+[[tool.importlinter.contracts]]
+name = "app -> ecosystems -> core"
+type = "layers"
+layers = ["oci_proxy.app", "oci_proxy.ecosystems", "oci_proxy.core"]
+
+[[tool.importlinter.contracts]]
+name = "ecosystems do not know each other"
+type = "independence"
+modules = ["oci_proxy.ecosystems.*"]
