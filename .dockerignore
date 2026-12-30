@@ -1,0 +1,6 @@
+# Only what the build needs.
+*
+!oci_proxy
+!pyproject.toml
+!LICENSE
+**/__pycache__

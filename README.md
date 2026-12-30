@@ -19,6 +19,18 @@ registry=http://localhost:8080/npm/
 
 `OCI_PROXY_AUTH` is the base64 of `user:password` for the Docker registry.
 
+## Docker
+
+`docker-compose.yaml` is an example that runs oci-proxy together with a registry. Create the first user, then start it:
+
+```bash
+mkdir -p auth
+docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn alice 'a-password' > auth/htpasswd
+docker compose up -d --build
+
+npm login --auth-type=legacy --registry=http://localhost:8080/npm/
+```
+
 ## Development
 
 ```bash
