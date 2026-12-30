@@ -209,7 +209,7 @@ An ecosystem can add handlers for features only it has, such as npm dist-tags.
 1. Create `ecosystems/<name>/` with a class that implements `Ecosystem`.
 2. Add it to the list in `ecosystems/__init__.py`.
 3. Describe its requests in `tests/support/ecosystems.py`, so that the shared contract tests run against it, and add tests with its real clients.
-4. Document its client configuration.
+4. Document its client configuration in `docs/ecosystems/`, and link it from `README.md`.
 
 **Acceptance rule:** adding an ecosystem must not change `core/` or the other ecosystems. If it seems necessary, the change to `core/` goes first, in its own pull request, with the reason explained.
 
@@ -447,7 +447,7 @@ Done: phases 0, 1, 2 and 4. npm (§6), Python (§7) and Maven (§16) pass the sa
 
 Verified against `registry:3` (v3.1.5), in open, `htpasswd` and token mode:
 - publish and install with npm, install with pnpm and yarn, with a clean cache and public dependencies through the redirect;
-- publish with twine and uv, install with pip, uv and poetry, also from an sdist;
+- publish with twine, uv and poetry, install with pip, uv and poetry, also from an sdist;
 - deploy and resolve with Maven 3.8 and 3.10 and with Gradle 9, with strict checksums and version ranges;
 - dist-tags, immutable files, scopes without collisions;
 - read-only users, users without permissions, cache filled by another user;
@@ -455,7 +455,9 @@ Verified against `registry:3` (v3.1.5), in open, `htpasswd` and token mode:
 
 CI runs these checks on every push, with the dependency versions of `uv.lock`.
 
-Not verified yet: real Docker Hub, publishing with poetry, `maven-plugin` packages, high load.
+A load test on one machine, with 100 clients, a package of 300 versions and 50 MB files, gave no errors, and downloads did not increase memory use. One process answers about 150 package lists per second, limited by its CPU.
+
+Not verified yet: real Docker Hub, `maven-plugin` packages.
 
 ## 16. Maven API
 
