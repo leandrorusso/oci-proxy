@@ -44,6 +44,7 @@ jobs:
         with:
           node-version: 24
       - run: npm install --global pnpm yarn
+      - run: mvn --version && gradle --version # Otherwise their tests would be skipped.
       - run: uv sync --extra dev
       - name: Extract the registry binary
         run: docker cp "$(docker create registry:3)":/bin/registry "$RUNNER_TEMP/registry"

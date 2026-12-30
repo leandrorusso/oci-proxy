@@ -9,7 +9,10 @@
 Publish and install private npm, Python and Maven packages,<br>
 with the clients you already use and the registry you already run.
 
-[Quick start](#quick-start) · [Pick your setup](#pick-your-setup) · [Documentation](docs/README.md) · [Specification](SPEC.md)
+[Quick start](#quick-start) · [Pick your setup](#pick-your-setup) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
+
+[![CI](https://github.com/leandrorusso/oci-proxy/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/leandrorusso/oci-proxy/actions/workflows/ci.yaml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 </div>
 
@@ -81,7 +84,11 @@ Every setup is two short guides: one for the registry, one for the packages. Com
 
 For example, **npm + oci-proxy + Docker Hub** is [Docker Hub](docs/registries/docker-hub.md), then [npm](docs/ecosystems/npm.md). One instance serves all the ecosystems at once.
 
-Going further: [configuration](docs/configuration.md) · [running in production](docs/deployment.md) · [how private names are protected](docs/security.md) · [development](docs/development.md)
+Going further: [configuration](docs/configuration.md) · [running in production](docs/deployment.md) · [how private names are protected](docs/security.md) · [design](docs/design.md)
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) explains how to start, and how to add an ecosystem. For vulnerabilities, see [SECURITY.md](SECURITY.md).
 
 ## License
 

@@ -24,4 +24,4 @@ It works only for the names you declare. oci-proxy lists them in the log at star
 - A published file cannot be overwritten through oci-proxy. Whoever can write to the registry directly still can.
 - Uploads are checked: hashes, names and versions must match what the package itself declares.
 
-The full list of requirements is in the [specification](../SPEC.md#10-security-requirements).
+See also the full list of [security requirements](design.md#security-requirements), and how to [report a vulnerability](../SECURITY.md).

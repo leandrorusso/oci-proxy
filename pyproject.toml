@@ -2,6 +2,7 @@
 name = "oci-proxy"
 version = "0.1.0"
 description = "Publish and install private packages using a Docker (OCI) registry as storage"
+license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
     "cachetools>=6",
@@ -28,6 +29,9 @@ dev = [
     "types-cachetools",
     "types-defusedxml",
 ]
+
+[project.urls]
+Repository = "https://github.com/leandrorusso/oci-proxy"
 
 [project.scripts]
 oci-proxy = "oci_proxy.__main__:main"
