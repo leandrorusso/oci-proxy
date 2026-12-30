@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 
 from oci_proxy.core.config import Settings
-from oci_proxy.core.errors import Forbidden, NotFound
+from oci_proxy.core.errors import Forbidden, InvalidUpload, NotFound
 from oci_proxy.core.http.body import read_body
 from oci_proxy.core.registry import Credentials
 from oci_proxy.core.storage import ArtifactStore, Listing, Location, Upload
@@ -52,7 +52,7 @@ class Ecosystem(ABC):
         """Return the URLs this package manager calls."""
 
     @abstractmethod
-    def parse_upload(self, package: str, request: Request, body: bytes) -> Upload:
+    def parse_upload(self, request: Request, body: bytes) -> Upload:
         """Validate a publish request, or raise InvalidUpload.
 
         Runs in a thread, because hashing and unpacking are slow.
@@ -101,14 +101,17 @@ class Ecosystem(ABC):
         return StreamingResponse(download.chunks(), headers=headers, media_type=media_type)
 
     async def receive_upload(
-        self, raw_name: str, request: Request, user: Credentials | None
+        self, request: Request, user: Credentials | None, raw_name: str | None = None
     ) -> Response:
-        """Publish one file."""
-        location = self.locate_private(raw_name)
+        """Publish one file. Pass the name if the URL contains it, to refuse early."""
+        expected = self.locate_private(raw_name) if raw_name is not None else None
         # Before reading a body that may be large.
         await self.store.check_credentials(user)
         body = await read_body(request, self.settings.max_body)
-        upload = await asyncio.to_thread(self.parse_upload, location.package, request, body)
+        upload = await asyncio.to_thread(self.parse_upload, request, body)
+        location = self.locate_private(upload.package)
+        if expected and location != expected:
+            raise InvalidUpload("the package name does not match the URL")
         await self.store.publish(location, upload, user)
         return JSONResponse({"ok": True}, 201)
 

@@ -3,8 +3,8 @@ import json
 
 import pytest
 
+from oci_proxy.core import archive
 from oci_proxy.core.errors import InvalidUpload, NotSupported
-from oci_proxy.ecosystems.npm import tarball as tarball_module
 from oci_proxy.ecosystems.npm.upload import parse_publish
 from tests.support.npm import publish_body, tarball
 
@@ -12,7 +12,7 @@ NAME = "@corp/lib"
 
 
 def parse(body):
-    return parse_publish(NAME, json.dumps(body).encode())
+    return parse_publish(json.dumps(body).encode())
 
 
 def test_valid_upload():
@@ -61,10 +61,10 @@ def test_bad_tarballs(content):
 def test_decompression_is_limited(monkeypatch):
     big = tarball(NAME, "1.0.0", description="x" * 100_000)
     assert len(big) < 2000
-    monkeypatch.setattr(tarball_module, "_MAX_PACKAGE_JSON", 50_000)
+    monkeypatch.setattr(archive, "_MAX_FILE", 50_000)
     with pytest.raises(InvalidUpload, match="package.json is too large"):
         parse(publish_body(NAME, "1.0.0", content=big))
-    monkeypatch.setattr(tarball_module, "_MAX_UNPACKED", 50_000)
-    monkeypatch.setattr(tarball_module, "_MAX_PACKAGE_JSON", 10**9)
+    monkeypatch.setattr(archive, "_MAX_UNPACKED", 50_000)
+    monkeypatch.setattr(archive, "_MAX_FILE", 10**9)
     with pytest.raises(InvalidUpload, match="unpacked package is too large"):
         parse(publish_body(NAME, "1.0.0", content=big))

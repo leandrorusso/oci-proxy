@@ -38,6 +38,7 @@ oci_proxy/
     config.py           settings from environment variables
     cache.py            in-memory cache
     errors.py           errors that become an HTTP response
+    archive.py          safe reading of uploaded tarballs
     ecosystem.py        the interface every ecosystem implements, and the shared request flow
     registry/           OCI client: authentication, blobs, manifests, tags
     storage/            reads and writes artifacts, caching, private-repository guard
@@ -112,6 +113,7 @@ class Location:
 class Upload:
     """One published file, already validated by the ecosystem."""
 
+    package: str                 # As declared by the client, not normalized
     version: str
     tag: str  # OCI tag, unique for this file
     filename: str
@@ -179,7 +181,7 @@ class Ecosystem(ABC):
         """Return the URLs this package manager calls."""
 
     @abstractmethod
-    def parse_upload(self, package: str, request: Request, body: bytes) -> Upload:
+    def parse_upload(self, request: Request, body: bytes) -> Upload:
         """Validate a publish request, or raise InvalidUpload."""
 
     @abstractmethod
@@ -195,7 +197,7 @@ class Ecosystem(ABC):
 |---|---|
 | `serve_listing` | normalize the name → redirect if public → list with the user's credentials → `render_listing` |
 | `serve_file` | normalize the name → redirect if public → `tag_for` → stream the file |
-| `receive_upload` | normalize the name → refuse if public → check credentials → read the body within the limit → `parse_upload` → store, refusing to overwrite |
+| `receive_upload` | if the URL contains the name: refuse if public → check credentials → read the body within the limit → `parse_upload` → normalize the declared name → refuse if public or different from the URL → store, refusing to overwrite |
 
 An ecosystem can add handlers for features only it has, such as npm dist-tags.
 

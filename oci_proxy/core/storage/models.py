@@ -17,6 +17,7 @@ class Location:
 class Upload:
     """One published file, already validated by the ecosystem."""
 
+    package: str  # As declared by the client, not normalized
     version: str
     tag: str  # OCI tag, unique for this file
     filename: str
