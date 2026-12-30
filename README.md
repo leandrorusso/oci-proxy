@@ -1,76 +1,88 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" width="88" alt="">
+
 # oci-proxy
 
-Publish and install private npm, Python and Maven packages using the Docker registry you already have.
+**Your Docker registry is already a private package registry. It just doesn't know it yet.**
 
-> **Status:** early development, not ready for production. See [SPEC.md](SPEC.md) for the design and roadmap.
+Publish and install private npm, Python and Maven packages,<br>
+with the clients you already use and the registry you already run.
 
-```bash
-uv sync --extra dev
+[Quick start](#quick-start) · [Pick your setup](#pick-your-setup) · [Documentation](docs/README.md) · [Specification](SPEC.md)
 
-# Start the proxy on port 8080. These names are private, all others come from the public registries
-OCI_REGISTRY=http://localhost:5000 OCI_NAMESPACE=packages \
-  NPM_PRIVATE='@acme/*' PYPI_PRIVATE='acme-*' MAVEN_PRIVATE='com.acme:*,com.acme.*:*' \
-  uv run oci-proxy
-```
+</div>
 
-## Clients
+<img src="docs/assets/architecture.svg" alt="npm, Python, Maven and Gradle clients talk to oci-proxy. Private packages are stored in your Docker registry, public ones are redirected to npmjs, PyPI and Maven Central.">
 
-Clients use the user name and password of the Docker registry.
+> [!WARNING]
+> **Early development, not ready for production.** Everything below is tested with real clients against `registry:3`. Docker Hub has not been tested with a real account yet.
 
-```ini
-# .npmrc
-registry=http://localhost:8080/npm/
-//localhost:8080/npm/:_auth=${OCI_PROXY_AUTH}
-```
+## Why oci-proxy
 
-`OCI_PROXY_AUTH` is the base64 of `user:password`.
+Private packages usually mean one more server: its own database, users, backups and bill. You already have a registry that does all of that for your images.
 
-```bash
-twine upload --repository-url http://localhost:8080/pypi/legacy/ dist/*
-uv publish --publish-url http://localhost:8080/pypi/legacy/
+- **Nothing new to operate.** One stateless container. Packages, permissions and backups stay in your registry.
+- **No plugins.** `npm publish`, `twine upload` and `mvn deploy` work as they are. So do installs.
+- **The logins you already have.** Clients use their Docker registry user and password, and the registry decides who can read and write.
+- **One address for everything.** Private packages come from your registry, public ones from npmjs, PyPI or Maven Central.
+- **Safe from dependency confusion.** A name you declare private is never looked up in public, even when it is missing.
+- **Releases that stay put.** A published version cannot be overwritten.
 
-pip install --index-url http://USER:PASSWORD@localhost:8080/pypi/simple/ acme-utils
-uv pip install --default-index http://USER:PASSWORD@localhost:8080/pypi/simple/ acme-utils
-```
+## Quick start
 
-Never use `--extra-index-url`: pip would mix the two indexes, and an outsider could replace a private package by publishing its name on PyPI.
-
-For Maven, in `~/.m2/settings.xml`:
-
-```xml
-<settings>
-  <servers>
-    <server><id>oci-proxy</id><username>USER</username><password>PASSWORD</password></server>
-  </servers>
-  <mirrors>
-    <mirror><id>oci-proxy</id><mirrorOf>*</mirrorOf><url>http://localhost:8080/maven/</url></mirror>
-  </mirrors>
-</settings>
-```
-
-To publish, use the same `id` and address in the `distributionManagement` of the project. Gradle uses `http://localhost:8080/maven/` as a `maven` repository, both to resolve and to publish. SNAPSHOT versions are not supported.
-
-## Docker
-
-`docker-compose.yaml` is an example that runs oci-proxy together with a registry. Create the first user, then start it:
+You need Docker. This starts oci-proxy together with a private registry on your machine:
 
 ```bash
+git clone https://github.com/leandrorusso/oci-proxy.git && cd oci-proxy
+
+# Create the user "alice"
 mkdir -p auth
 docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn alice 'a-password' > auth/htpasswd
-docker compose up -d --build
 
-npm login --auth-type=legacy --registry=http://localhost:8080/npm/
+docker compose up -d --build --wait
 ```
 
-## Development
+Now publish a first npm package:
 
 ```bash
-source .venv/bin/activate
-ruff check . && ruff format --check . && mypy && lint-imports
-pytest tests/unit
+mkdir hello && cd hello
+export OCI_PROXY_AUTH=$(printf '%s' 'alice:a-password' | base64 | tr -d '\n')
+cat > .npmrc <<'EOF'
+@acme:registry=http://localhost:8080/npm/
+//localhost:8080/npm/:_auth=${OCI_PROXY_AUTH}
+EOF
 
-# REGISTRY_BIN is /bin/registry from the registry:3 image
-REGISTRY_BIN=/path/to/registry pytest tests/e2e
+npm init -y --scope=@acme
+npm publish
+npm view @acme/hello
 ```
 
-pnpm, yarn, Maven and Gradle are tested if installed. CI runs all of this on every push.
+That's it: `@acme/hello` now lives in your Docker registry.
+
+## Pick your setup
+
+Every setup is two short guides: one for the registry, one for the packages. Combine them freely.
+
+**1. Where do packages live?**
+
+| Registry | Status | Guide |
+|---|---|---|
+| Your own `registry:3` | Tested | [Self-hosted registry](docs/registries/self-hosted.md) |
+| Docker Hub | Preview, not tested with a real account | [Docker Hub](docs/registries/docker-hub.md) |
+
+**2. What do you publish?**
+
+| Ecosystem | Clients tested | Guide |
+|---|---|---|
+| npm | npm, pnpm, yarn 1 | [npm](docs/ecosystems/npm.md) |
+| Python | pip, uv, twine, poetry | [Python](docs/ecosystems/python.md) |
+| Maven | Maven 3, Gradle 9 | [Maven and Gradle](docs/ecosystems/maven.md) |
+
+For example, **npm + oci-proxy + Docker Hub** is [Docker Hub](docs/registries/docker-hub.md), then [npm](docs/ecosystems/npm.md). One instance serves all the ecosystems at once.
+
+Going further: [configuration](docs/configuration.md) · [running in production](docs/deployment.md) · [how private names are protected](docs/security.md) · [development](docs/development.md)
+
+## License
+
+[Apache-2.0](LICENSE). Product names and logos belong to their owners, who do not endorse this project. Icons from [Simple Icons](https://simpleicons.org).

@@ -1,4 +1,4 @@
-# Example: oci-proxy with its own registry. See "Docker" in README.md to create the first user.
+# Example: oci-proxy with its own registry. See docs/registries/self-hosted.md to create the first user.
 services:
   oci-proxy:
     build: .
