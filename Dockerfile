@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # Links the published image to this repository.
 LABEL org.opencontainers.image.source=https://github.com/leandrorusso/oci-proxy
