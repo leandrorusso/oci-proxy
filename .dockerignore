@@ -2,5 +2,6 @@
 *
 !oci_proxy
 !pyproject.toml
+!uv.lock
 !LICENSE
 **/__pycache__

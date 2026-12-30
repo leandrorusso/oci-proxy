@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 
-# Mounted, not copied: only the installed package ends up in the image.
-RUN --mount=type=bind,target=/src,rw pip install --no-cache-dir /src
+# uv and the sources are mounted, not copied: only the installed packages end up in the image.
+RUN --mount=from=ghcr.io/astral-sh/uv:0.12.10,source=/uv,target=/bin/uv \
+    --mount=type=bind,target=/src,rw \
+    UV_PROJECT_ENVIRONMENT=/usr/local uv sync --project /src --frozen --no-editable --no-cache --compile-bytecode
 
 USER 65532:65532
 EXPOSE 8080
