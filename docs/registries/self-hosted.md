@@ -16,18 +16,14 @@ To add users, append more lines to `auth/htpasswd` with `>>`. With `htpasswd`, e
 
 ## Use the registry you already have
 
-There is no published image yet, so build it from this repository:
-
 ```bash
-docker build -t oci-proxy .
-
 docker run -d --name oci-proxy -p 127.0.0.1:8080:8080 \
   -e OCI_REGISTRY=https://registry.example.com \
   -e OCI_NAMESPACE=packages \
   -e NPM_PRIVATE='@acme/*' \
   -e PYPI_PRIVATE='acme-*' \
   -e MAVEN_PRIVATE='com.acme:*,com.acme.*:*' \
-  oci-proxy
+  ghcr.io/leandrorusso/oci-proxy:0.1
 ```
 
 Set only the `*_PRIVATE` variables of the ecosystems you use. They list the names that belong to you: see [Security](../security.md).
