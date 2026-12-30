@@ -5,6 +5,7 @@ description = "Publish and install private packages using a Docker (OCI) registr
 requires-python = ">=3.12"
 dependencies = [
     "cachetools>=6",
+    "defusedxml>=0.7,<1",
     "fastapi>=0.115,<1",
     "httpx>=0.28,<1",
     "packaging>=26",
@@ -25,6 +26,7 @@ dev = [
     "pytest",
     "ruff",
     "types-cachetools",
+    "types-defusedxml",
 ]
 
 [project.scripts]
@@ -56,11 +58,13 @@ select = ["E", "F", "I", "UP", "B", "TID251"]
 "semver".msg = "Use oci_proxy.ecosystems.npm.names"
 "packaging".msg = "Use oci_proxy.ecosystems.pypi.standards"
 "python_multipart".msg = "Use oci_proxy.ecosystems.pypi.form"
+"defusedxml".msg = "Use oci_proxy.ecosystems.maven.pom"
 
 [tool.ruff.lint.per-file-ignores]
 "oci_proxy/core/registry/*" = ["TID251"]
 "oci_proxy/core/cache.py" = ["TID251"]
 "oci_proxy/core/config.py" = ["TID251"]
+"oci_proxy/ecosystems/maven/pom.py" = ["TID251"]
 "oci_proxy/ecosystems/npm/names.py" = ["TID251"]
 "oci_proxy/ecosystems/pypi/standards.py" = ["TID251"]
 "oci_proxy/ecosystems/pypi/form.py" = ["TID251"]
