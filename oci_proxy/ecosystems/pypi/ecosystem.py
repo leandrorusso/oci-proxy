@@ -8,8 +8,8 @@ from fastapi import APIRouter, Request, Response
 from oci_proxy.core.config import ConfigError, Settings
 from oci_proxy.core.ecosystem import Ecosystem
 from oci_proxy.core.errors import InvalidName, NotFound
-from oci_proxy.core.storage import ArtifactStore, Listing, Upload
-from oci_proxy.ecosystems.pypi import names, routes
+from oci_proxy.core.storage import ArtifactStore, Listing, Upload, file_tag
+from oci_proxy.ecosystems.pypi import routes
 from oci_proxy.ecosystems.pypi.simple_index import render_index
 from oci_proxy.ecosystems.pypi.standards import normalize_name, parse_filename
 from oci_proxy.ecosystems.pypi.upload import parse_publish
@@ -37,7 +37,7 @@ class Pypi(Ecosystem):
 
     def repository(self, package: str) -> str:
         """acme-utils -> pypi-acme-utils"""
-        return names.repository(package)
+        return f"pypi-{package}"
 
     def tag_for(self, package: str, filename: str) -> str:
         """acme_utils-1.2.0.tar.gz -> 1.2.0-<hash>"""
@@ -47,7 +47,7 @@ class Pypi(Ecosystem):
             raise NotFound(f"{filename!r} is not a Python package file") from error
         if release.package != package:
             raise NotFound(f"{filename} is not a file of {package}")
-        return names.tag_of(filename, release)
+        return file_tag(release.version, filename)
 
     def router(self) -> APIRouter:
         """Return the URLs this package manager calls."""

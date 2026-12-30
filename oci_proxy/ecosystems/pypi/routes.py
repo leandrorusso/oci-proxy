@@ -18,12 +18,13 @@ def build(pypi: Ecosystem) -> APIRouter:
 
     @router.get("/files/{package}/{filename}.metadata")
     async def metadata(package: str, filename: str, user: User) -> Response:
-        # Unlike `find`, `listing` always asks the registry whether this user may read.
-        listing = await pypi.store.listing(pypi.locate_private(package), user)
-        for artifact in listing.artifacts:
-            if artifact.filename == filename and (content := core_metadata(artifact)):
-                return Response(content, media_type="application/octet-stream")
-        raise NotFound("not found, or you have no access to it")
+        location = pypi.locate_private(package)
+        tag = pypi.tag_for(location.package, filename)
+        artifact = await pypi.store.find_allowed(location, tag, user)
+        content = core_metadata(artifact) if artifact else None
+        if content is None:
+            raise NotFound("not found, or you have no access to it")
+        return Response(content, media_type="application/octet-stream")
 
     @router.get("/files/{package}/{filename}")
     @router.head("/files/{package}/{filename}")
