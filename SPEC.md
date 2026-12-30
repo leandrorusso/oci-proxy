@@ -6,7 +6,7 @@ Name: `oci-proxy` for the repository, the package and the Docker image; `oci_pro
 
 ## 1. What it does
 
-oci-proxy lets teams publish and install **npm** and **Python** packages (later **Maven**) using a Docker registry they already run as the only storage.
+oci-proxy lets teams publish and install **npm**, **Python** and **Maven** packages using a Docker registry they already run as the only storage.
 
 ```
 npm publish / twine upload  ->  oci-proxy  ->  Docker registry
@@ -48,7 +48,7 @@ oci_proxy/
     npm/                everything about npm
       routes/           the URLs, grouped by topic
     pypi/               everything about Python
-    maven/              everything about Maven (phase 4)
+    maven/              everything about Maven and Gradle
 tests/
   unit/                 no network
   e2e/                  real clients and a real registry
@@ -79,6 +79,7 @@ Each library is imported in one place only, behind an interface of ours that sho
 | semver | `ecosystems/npm/names.py` | `is_version` |
 | packaging | `ecosystems/pypi/standards.py` | `Release`, `CoreMetadata`, `parse_filename` |
 | python-multipart | `ecosystems/pypi/form.py` | `UploadForm` |
+| defusedxml | `ecosystems/maven/pom.py` | `check_pom` |
 
 ruff rejects any other import. FastAPI is the exception: it is the framework, and wrapping it would mean writing another one. It stays in `app.py`, `core/ecosystem.py`, `core/http/`, and the ecosystems; storage and the registry client do not know it.
 
@@ -93,11 +94,11 @@ ruff rejects any other import. FastAPI is the exception: it is the framework, an
 
 Patterns are there to keep the code simple. A pattern that does not remove a concrete problem is not used. Inheritance is one level deep: `Ecosystem` and its implementations.
 
-Python 3.12 or later, asynchronous. Runtime dependencies: FastAPI, uvicorn, httpx, pydantic-settings, cachetools, semver, packaging, python-multipart.
+Python 3.12 or later, asynchronous. Runtime dependencies: FastAPI, uvicorn, httpx, pydantic-settings, cachetools, semver, packaging, python-multipart, defusedxml.
 
 ## 3. The ecosystem interface
 
-Validated with npm and Python, it is considered stable.
+Validated with npm, Python and Maven, it is considered stable.
 
 ### What the core provides
 
@@ -298,7 +299,7 @@ CI rejects a pull request that fails formatting and linting (ruff), type checkin
 The conversion must be free of collisions. Names that cannot be represented are rejected with a clear error, never changed silently.
 - **npm:** lowercase scope and name, separated by `.`, `-` or a single `_`. `__` is reserved. Versions with `+build` are rejected.
 - **Python:** name normalized as in PEP 503. In the tag, `+` becomes `-` and `!` becomes `_`; the original version stays in the metadata.
-- **Maven:** to be defined for a `groupId` or `artifactId` with uppercase letters.
+- **Maven:** same rules as npm for `groupId` and `artifactId`, joined by `__`. Uppercase letters are rejected (D8).
 
 Manifests not written by oci-proxy are ignored.
 
@@ -387,7 +388,7 @@ The redirect must never carry credentials.
 | `OCI_REGISTRY` | required | `https://registry.internal`, `docker.io` |
 | `OCI_NAMESPACE` | required | For example `packages`, or the Docker Hub user |
 | `PUBLIC_URL` | from the request | Address seen by clients; recommended in production |
-| `<ECOSYSTEM>_PRIVATE` | empty | `NPM_PRIVATE=@acme/*`, `PYPI_PRIVATE=acme-*,internal-tool` |
+| `<ECOSYSTEM>_PRIVATE` | empty | `NPM_PRIVATE=@acme/*`, `PYPI_PRIVATE=acme-*,internal-tool`, `MAVEN_PRIVATE=com.acme:*,com.acme.*:*` |
 | `PUBLIC_REDIRECT` | `true` | If `false`, public packages return 404 |
 | `REQUIRE_PRIVATE` | `true` only on Docker Hub | |
 | `ALLOW_CREATE` | `false` only on Docker Hub | |
@@ -416,7 +417,7 @@ twine upload --repository-url https://packages.example.com/pypi/legacy/ dist/*
 | 1. npm | Prefixed names, routes under `/npm/`, public redirect | Publish and install with npm; install with pnpm and yarn |
 | 2. Python | API of §7 | Publish with twine and uv, install with pip, uv and poetry, **with no change to `core/` in the same pull request** |
 | 3. Release 0.1 | Docker Hub verified, documentation, signed multi-architecture image | Real test on both registries |
-| 4. Maven | Deploy and resolution, `maven-metadata.xml`, checksums. No SNAPSHOT at first | Dedicated specification |
+| 4. Maven | Deploy and resolution, `maven-metadata.xml`, checksums. No SNAPSHOT at first | Deploy and resolve with Maven and Gradle (§16) |
 
 ### Tests
 - **Contract tests:** one shared suite that every ecosystem must pass: immutable files, access control, no name collisions, no private lookup on public registries.
@@ -438,18 +439,44 @@ twine upload --repository-url https://packages.example.com/pypi/legacy/ dist/*
 | D5 | Library for the OCI client | **Internal client**, the only exception to "libraries first". Tested in December 2026 against `registry:3`. oras-py 0.2.44: deleting an alias deletes the version, push fails with token authentication, and `get_manifest` uses the server's own `docker login` instead of the user's credentials. python-dxf 12.1.1: refuses to authenticate over HTTP, so it excludes registries on an internal network. To be reconsidered if that changes |
 | D6 | Language and code guidelines | **Decided:** English everywhere, rules of §4 |
 | D7 | Extensibility | **Decided:** common interface of §3 |
+| D8 | Uppercase letters in Maven names | **Decided:** rejected. OCI repository names are lowercase, and two packages must never share one |
 
 ## 15. Current state
 
-Done: phases 0, 1 and 2. npm (§6) and Python (§7) pass the same contract tests.
+Done: phases 0, 1, 2 and 4. npm (§6), Python (§7) and Maven (§16) pass the same contract tests. Phase 3, the release, is next.
 
 Verified against `registry:3` (v3.1.5), in open, `htpasswd` and token mode:
 - publish and install with npm, install with pnpm and yarn, with a clean cache and public dependencies through the redirect;
 - publish with twine and uv, install with pip, uv and poetry, also from an sdist;
+- deploy and resolve with Maven 3.8 and 3.10 and with Gradle 9, with strict checksums and version ranges;
 - dist-tags, immutable files, scopes without collisions;
 - read-only users, users without permissions, cache filled by another user;
 - the Docker image, without root and with a read-only filesystem, through `docker-compose.yaml` (`htpasswd` mode only).
 
 CI runs these checks on every push, with the dependency versions of `uv.lock`.
 
-Not verified yet: real Docker Hub, publishing with poetry, everything about Maven, high load.
+Not verified yet: real Docker Hub, publishing with poetry, `maven-plugin` packages, high load.
+
+## 16. Maven API
+
+A package is `group:artifact`. All requests are paths in the standard repository layout, used by both Maven and Gradle.
+
+| Request | Behavior |
+|---|---|
+| `GET /maven/<group>/<artifact>/<version>/<file>` | File, streamed |
+| `GET <file>.md5`, `.sha1`, `.sha256`, `.sha512` | Computed when the file was published |
+| `GET /maven/<group>/<artifact>/maven-metadata.xml` | Built from the stored files, oldest version first |
+| `PUT <file>` | Publish; 409 if the file exists |
+| `PUT <file>.<checksum>` | Compared with the stored file, not stored; 400 if different |
+| `PUT .../maven-metadata.xml` | Accepted and dropped, because we build it |
+| `GET` for a non-private package | Redirect to Maven Central |
+
+On publish, oci-proxy verifies that the file name follows the layout, and that a POM declares the coordinates of its path, directly or through its parent. Other files are opaque.
+
+`latest` and `release` are the last version published. Clients order the versions themselves when they resolve a range.
+
+**Private names.** `MAVEN_PRIVATE` patterns are written as `group:artifact`: `com.acme:*` is one group, `com.acme.*:*` its subgroups. A pattern without `:` stops the startup, because it would match nothing. Paths that do not name a package, such as the metadata of a whole group, return 404 if they may belong to a private one: they are never redirected.
+
+**Partial deploys.** Files are published one at a time. If a deploy stops half way, publishing the same version again fails with 409: delete its tags in the registry, or publish a new version.
+
+**Not supported:** SNAPSHOT versions, which return 405 because our files never change, and plugin prefixes (`mvn acme:run`): use the full coordinates.

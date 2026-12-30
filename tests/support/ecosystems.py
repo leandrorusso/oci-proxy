@@ -1,6 +1,8 @@
 """How the contract tests talk to each ecosystem. A new one needs a class here."""
 
-from tests.support import npm, pypi
+import re
+
+from tests.support import maven, npm, pypi
 
 
 class NpmRequests:
@@ -59,4 +61,35 @@ class PypiRequests:
         return env.request("GET", self.listing(label), headers=self.json).json()["versions"]
 
 
-ALL = {"npm": NpmRequests(), "pypi": PypiRequests()}
+class MavenRequests:
+    public_url = "https://repo.maven.apache.org/maven2"
+    public_paths = (
+        "/org/slf4j/slf4j-api/maven-metadata.xml",
+        "/org/slf4j/slf4j-api/2.0.0/slf4j-api-2.0.0.jar.sha1",
+    )
+
+    def package(self, label):
+        return f"com.corp:{label}"
+
+    def repository(self, label):
+        return f"maven-com.corp__{label}"
+
+    def build(self, label, version, code="1"):
+        return f"{label} {version} {code}".encode()  # Any content is a valid file.
+
+    def publish(self, env, package, version, content=None, **options):
+        content = content or self.build(package, version)
+        path = "/maven/" + maven.file_path(package, version)
+        return env.request("PUT", path, content=content, **options)
+
+    def listing(self, label):
+        return f"/maven/com/corp/{label}/maven-metadata.xml"
+
+    def file(self, label, version):
+        return "/maven/" + maven.file_path(self.package(label), version)
+
+    def versions(self, env, label):
+        return re.findall("<version>(.*?)</version>", env.request("GET", self.listing(label)).text)
+
+
+ALL = {"npm": NpmRequests(), "pypi": PypiRequests(), "maven": MavenRequests()}

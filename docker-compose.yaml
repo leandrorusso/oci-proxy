@@ -11,6 +11,7 @@ services:
       OCI_NAMESPACE: packages
       NPM_PRIVATE: "@acme/*"
       PYPI_PRIVATE: "acme-*"
+      MAVEN_PRIVATE: "com.acme:*,com.acme.*:*"
       PUBLIC_URL: http://localhost:8080
     read_only: true
     cap_drop: [ALL]
