@@ -23,14 +23,9 @@ def test_malformed_names(name):
         check_name(name)
 
 
-def test_repository():
-    assert repository("@acme/ui") == "npm-acme__ui"
-
-
-@pytest.mark.parametrize("name", ["lib", "@a__b/c", "@a/b__c", "@A/b", "@a/_b", "@a/b_"])
-def test_names_that_cannot_be_stored(name):
+def test_private_names_need_a_scope():
     with pytest.raises(InvalidName):
-        repository(name)
+        repository("lib")
 
 
 def test_versions_and_dist_tags():

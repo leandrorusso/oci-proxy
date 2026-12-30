@@ -75,11 +75,18 @@ def test_unusual_private_paths_are_not_redirected(env, path):
     assert get(env, path).status_code == 404
 
 
+def test_similar_names_are_different_packages(env):
+    for package in ("com.corp:same-name", "com.corp:Same-Name", "com.corp:same.name"):
+        assert put(env, file_path(package, "1.0"), package.encode()).status_code == 201
+    for package in ("com.corp:same-name", "com.corp:Same-Name", "com.corp:same.name"):
+        assert get(env, file_path(package, "1.0")).content == package.encode()
+
+
 def test_refused_uploads(env):
     snapshot = put(env, file_path("com.corp:ui", "1.0-SNAPSHOT"))
     assert snapshot.status_code == 405 and "SNAPSHOT" in snapshot.json()["error"]
     wrong = put(env, file_path("com.corp:ui", "1.0", "pom"), pom("com.corp", "other", "1.0"))
     assert wrong.status_code == 400 and "artifactId" in wrong.json()["error"]
-    for path in ("com/corp/ui/1.0/other-1.0.jar", "com/corp/UI/1.0/UI-1.0.jar", "com/../x"):
+    for path in ("com/corp/ui/1.0/other-1.0.jar", "com/../x"):
         assert put(env, path).status_code in {400, 404}
     assert get(env, "com/corp/ui/maven-metadata.xml").status_code == 404

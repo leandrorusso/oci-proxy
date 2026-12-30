@@ -38,7 +38,7 @@ docker run -d --name oci-proxy -p 127.0.0.1:8080:8080 \
 - `ALLOW_CREATE=true` confirms that you did step 1. Without it, publishing a new package is refused.
 - Set only the `*_PRIVATE` variables of the ecosystems you use. They list the names that belong to you: see [Security](../security.md).
 
-`@acme/ui` is stored as `your-dockerhub-user/npm-acme__ui`.
+`@acme/ui` is stored as `your-dockerhub-user/npm_acme_ui`.
 
 ## If something goes wrong
 

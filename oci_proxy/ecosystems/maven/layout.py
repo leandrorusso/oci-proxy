@@ -8,16 +8,13 @@ import re
 from dataclasses import dataclass
 
 from oci_proxy.core.errors import InvalidName
+from oci_proxy.core.storage import repository_name
 
 CHECKSUMS = ("md5", "sha1", "sha256", "sha512")
 METADATA = "maven-metadata.xml"
 
 _SEGMENT = re.compile(r"[^\s:%\\?#\x00-\x1f\x7f]+")
 _PACKAGE = re.compile(r"[^\s:/]+:[^\s:/]+")
-
-# One part of a storable name. "__" is reserved: it joins group and artifact.
-_PART = r"[a-z0-9]+(?:(?:\.|_|-+)[a-z0-9]+)*"
-_STORABLE = re.compile(rf"({_PART}):({_PART})")
 
 
 @dataclass(frozen=True)
@@ -69,15 +66,8 @@ def check_package(package: str) -> str:
 
 
 def repository(package: str) -> str:
-    """com.acme:core -> maven-com.acme__core"""
-    match = _STORABLE.fullmatch(package)
-    if not match:
-        raise InvalidName(
-            f"{package!r} cannot be stored: group and artifact need lowercase letters and digits, "
-            "separated by '.', '-' or a single '_'"
-        )
-    group, artifact = match.groups()
-    return f"maven-{group}__{artifact}"
+    """com.acme:core -> maven_com-acme_core_<hash>"""
+    return repository_name("maven", package, *package.split(":"))
 
 
 def is_snapshot(version: str) -> bool:

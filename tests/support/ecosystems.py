@@ -2,6 +2,7 @@
 
 import re
 
+from oci_proxy.core.storage import repository_name
 from tests.support import maven, npm, pypi
 
 
@@ -13,7 +14,7 @@ class NpmRequests:
         return f"@corp/{label}"
 
     def repository(self, label):
-        return f"npm-corp__{label}"
+        return f"npm_corp_{label}"
 
     def build(self, label, version, code="1"):
         return npm.tarball(self.package(label), version, code)
@@ -40,7 +41,7 @@ class PypiRequests:
         return f"corp-{label}"
 
     def repository(self, label):
-        return f"pypi-corp-{label}"
+        return f"pypi_corp-{label}"
 
     def build(self, label, version, code="1"):
         return pypi.wheel(self.package(label), version, code)
@@ -72,7 +73,7 @@ class MavenRequests:
         return f"com.corp:{label}"
 
     def repository(self, label):
-        return f"maven-com.corp__{label}"
+        return repository_name("maven", self.package(label), "com.corp", label)
 
     def build(self, label, version, code="1"):
         return f"{label} {version} {code}".encode()  # Any content is a valid file.

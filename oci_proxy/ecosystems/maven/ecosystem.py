@@ -32,7 +32,7 @@ class Maven(Ecosystem):
         return layout.check_package(raw_name)
 
     def repository(self, package: str) -> str:
-        """com.acme:core -> maven-com.acme__core"""
+        """com.acme:core -> maven_com-acme_core_<hash>"""
         return layout.repository(package)
 
     def tag_for(self, package: str, filename: str) -> str:

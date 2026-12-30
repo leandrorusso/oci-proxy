@@ -64,7 +64,6 @@ npm dist-tag rm @acme/ui stable
 ## Limits
 
 - `npm unpublish` and `npm deprecate` are refused. Delete a version from the registry instead.
-- Names need lowercase letters and digits, separated by `.`, `-` or a single `_`.
 - Versions with build metadata, such as `1.0.0+build`, are refused.
 
 ## If something goes wrong

@@ -5,16 +5,13 @@ import re
 from semver import Version
 
 from oci_proxy.core.errors import InvalidName
+from oci_proxy.core.storage import repository_name
 
 # --- Syntax ------------------------------------------------------------
 
 # Any name npm accepts today or accepted in the past, such as "JSONStream".
 _WORD = r"[A-Za-z0-9_~-][A-Za-z0-9._~-]*"
 _NAME = re.compile(rf"(?:@{_WORD}/)?{_WORD}")
-
-# One part of a storable name. "__" is reserved: it joins scope and name.
-_PART = r"[a-z0-9]+(?:(?:\.|_|-+)[a-z0-9]+)*"
-_STORABLE = re.compile(rf"@({_PART})/({_PART})")
 
 _OCI_TAG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,127}")
 # npm forbids dist-tags that read as a version range: "1", "v1.2", "1.x", "x".
@@ -32,15 +29,11 @@ def check_name(name: str) -> str:
 
 
 def repository(package: str) -> str:
-    """Return the repository of a private package, or raise InvalidName."""
-    match = _STORABLE.fullmatch(package)
-    if not match:
-        raise InvalidName(
-            f"{package!r} cannot be stored: private packages need a scope, and only lowercase "
-            "letters and digits separated by '.', '-' or a single '_'"
-        )
-    scope, name = match.groups()
-    return f"npm-{scope}__{name}"
+    """@acme/ui -> npm_acme_ui"""
+    scope, separator, name = package.removeprefix("@").partition("/")
+    if not separator:
+        raise InvalidName(f"{package!r} cannot be stored: private packages need a scope")
+    return repository_name("npm", package, scope, name)
 
 
 # --- Versions and files ------------------------------------------------
