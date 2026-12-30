@@ -8,9 +8,8 @@ import zlib
 
 from oci_proxy.core.archive import read_from_tarball
 from oci_proxy.core.errors import InvalidUpload, NotSupported
-from oci_proxy.core.storage import Upload
+from oci_proxy.core.storage import Upload, file_tag
 from oci_proxy.ecosystems.pypi.form import parse_form
-from oci_proxy.ecosystems.pypi.names import tag_of
 from oci_proxy.ecosystems.pypi.standards import parse_core_metadata, parse_filename
 
 _MAX_METADATA = 5 * 1024**2
@@ -43,7 +42,7 @@ def parse_publish(content_type: str, body: bytes) -> Upload:
     return Upload(
         package=form.fields.get("name", ""),
         version=release.version,
-        tag=tag_of(form.filename, release),
+        tag=file_tag(release.version, form.filename),
         filename=form.filename,
         content=form.content,
         metadata={"requires_python": metadata.requires_python, "core_metadata": text},

@@ -1,7 +1,7 @@
 """Reads and writes package files.
 
 Cached data is safe to use only once the registry has accepted the user for that repository:
-`listing` asks for the tags first, `find` must be followed by a call made as the same user.
+`listing` and `find_allowed` ask first, `find` must be followed by a call made as the same user.
 """
 
 import asyncio
@@ -57,6 +57,14 @@ class ArtifactStore:
         """Return one file, or None. May answer from the cache: see the module docstring."""
         artifact = await self._read(location, tag, user)
         return artifact if artifact and artifact.tag == tag else None
+
+    async def find_allowed(
+        self, location: Location, tag: str, user: Credentials | None
+    ) -> Artifact | None:
+        """Like `find`, but always ask the registry whether this user may read."""
+        if await self._registry.digest(self._path(location), tag, user) is None:
+            return None
+        return await self.find(location, tag, user)
 
     async def open(
         self, location: Location, artifact: Artifact, user: Credentials | None

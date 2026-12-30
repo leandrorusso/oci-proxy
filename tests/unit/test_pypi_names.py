@@ -39,5 +39,5 @@ def test_tags():
     for filename in ("other-1.0.tar.gz", "acme-1.0.exe", "acme"):
         with pytest.raises(NotFound):
             tag_for("acme", filename)
-    with pytest.raises(InvalidUpload, match="too long"):
+    with pytest.raises(InvalidUpload, match="cannot be stored"):
         tag_for("acme", f"acme-1.0+{'x' * 200}.tar.gz")
