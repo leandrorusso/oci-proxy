@@ -42,9 +42,9 @@ class Npm(Ecosystem):
         router.include_router(packages.build(self))
         return router
 
-    def parse_upload(self, package: str, request: Request, body: bytes) -> Upload:
+    def parse_upload(self, request: Request, body: bytes) -> Upload:
         """Validate what `npm publish` sent."""
-        return parse_publish(package, body)
+        return parse_publish(body)
 
     def render_listing(self, listing: Listing, base_url: str, request: Request) -> Response:
         """Build the metadata document of a package."""

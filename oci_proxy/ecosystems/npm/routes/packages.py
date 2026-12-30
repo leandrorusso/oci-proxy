@@ -39,7 +39,7 @@ def build(npm: Ecosystem) -> APIRouter:
 
     @router.put("/{package:path}")
     async def publish(package: str, request: Request, user: User) -> Response:
-        return await npm.receive_upload(package, request, user)
+        return await npm.receive_upload(request, user, package)
 
     def _public_version(package: str, request: Request) -> Response:
         """Single versions are requested by tools such as corepack, for public packages."""

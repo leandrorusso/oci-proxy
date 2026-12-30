@@ -5,20 +5,21 @@ import hashlib
 import json
 from typing import Any
 
+from oci_proxy.core.archive import read_from_tarball
 from oci_proxy.core.errors import InvalidUpload, NotSupported
 from oci_proxy.core.storage import Upload
 from oci_proxy.ecosystems.npm.names import is_dist_tag, is_version, tarball_name
-from oci_proxy.ecosystems.npm.tarball import check_tarball
 
 _NOT_STORED = {"readme", "readmeFilename", "dist"}
 _KEPT_FROM_DIST = {"fileCount", "unpackedSize"}
 
 
-def parse_publish(package: str, body: bytes) -> Upload:
+def parse_publish(body: bytes) -> Upload:
     """Check everything that npm declares against the content of the tarball."""
     document = _read_json(body)
-    if document.get("name") != package:
-        raise InvalidUpload("the package name does not match the URL")
+    package = document.get("name")
+    if not isinstance(package, str):
+        raise InvalidUpload("the package name is missing")
     if not document.get("_attachments"):
         raise NotSupported("only publishing is supported: npm deprecate is not")
 
@@ -26,13 +27,14 @@ def parse_publish(package: str, body: bytes) -> Upload:
     dist_tags = _read_dist_tags(version, document)
     tarball = _read_tarball(document)
     hashes = _check_hashes(tarball, metadata.get("dist"))
-    check_tarball(tarball, package, version)
+    _check_package_json(tarball, package, version)
 
     # Keep our own hashes: the declared ones may be missing.
     declared = metadata.get("dist") or {}
     dist = {key: value for key, value in declared.items() if key in _KEPT_FROM_DIST} | hashes
     stored = {key: value for key, value in metadata.items() if key not in _NOT_STORED}
     return Upload(
+        package=package,
         version=version,
         tag=version,
         filename=tarball_name(package, version),
@@ -104,3 +106,14 @@ def _check_hashes(tarball: bytes, dist: Any) -> dict[str, str]:
         if "shasum" in dist and dist["shasum"] != shasum:
             raise InvalidUpload("the tarball does not match its shasum")
     return {"integrity": integrity, "shasum": shasum}
+
+
+def _check_package_json(tarball: bytes, name: str, version: str) -> None:
+    """Raise unless the package.json inside declares this name and version."""
+    try:
+        package = json.loads(read_from_tarball(tarball, "package.json"))
+        declared = (package.get("name"), package.get("version"))
+    except (ValueError, AttributeError, RecursionError) as error:
+        raise InvalidUpload("package.json in the tarball is not valid") from error
+    if declared != (name, version):
+        raise InvalidUpload("package.json in the tarball has a different name or version")

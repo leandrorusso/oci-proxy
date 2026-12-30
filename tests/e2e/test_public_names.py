@@ -2,6 +2,7 @@
 
 import pytest
 
+from tests.support.npm import publish_body
 from tests.support.processes import running_proxy
 
 
@@ -48,3 +49,9 @@ def test_redirect_and_body_limit_are_configurable(env):
         assert env.request("PUT", "/npm/@corp/big", base=url, content=big).status_code == 413
     tag = "/npm/-/package/@corp/big/dist-tags/next"
     assert env.request("PUT", tag, content=b" " * 2000).status_code == 413
+
+
+def test_declared_name_must_match_the_url(env):
+    body = publish_body("@corp/other", "1.0.0")
+    answer = env.request("PUT", "/npm/@corp/ui", json=body)
+    assert answer.status_code == 400 and "does not match the URL" in answer.json()["error"]
