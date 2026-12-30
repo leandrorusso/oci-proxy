@@ -2,14 +2,19 @@
 
 Publish and install private packages using the Docker registry you already have.
 
-> **Status:** early development, npm only, not ready for production. See [SPEC.md](SPEC.md) for the design and roadmap.
+> **Status:** early development, npm and Python only, not ready for production. See [SPEC.md](SPEC.md) for the design and roadmap.
 
 ```bash
 uv sync --extra dev
 
-# Start the proxy on port 8080. Packages in the @acme scope are private, the others come from npmjs
-OCI_REGISTRY=http://localhost:5000 OCI_NAMESPACE=packages NPM_PRIVATE='@acme/*' uv run oci-proxy
+# Start the proxy on port 8080. These names are private, all others come from npmjs and PyPI
+OCI_REGISTRY=http://localhost:5000 OCI_NAMESPACE=packages \
+  NPM_PRIVATE='@acme/*' PYPI_PRIVATE='acme-*' uv run oci-proxy
 ```
+
+## Clients
+
+Clients use the user name and password of the Docker registry.
 
 ```ini
 # .npmrc
@@ -17,7 +22,17 @@ registry=http://localhost:8080/npm/
 //localhost:8080/npm/:_auth=${OCI_PROXY_AUTH}
 ```
 
-`OCI_PROXY_AUTH` is the base64 of `user:password` for the Docker registry.
+`OCI_PROXY_AUTH` is the base64 of `user:password`.
+
+```bash
+twine upload --repository-url http://localhost:8080/pypi/legacy/ dist/*
+uv publish --publish-url http://localhost:8080/pypi/legacy/
+
+pip install --index-url http://USER:PASSWORD@localhost:8080/pypi/simple/ acme-utils
+uv pip install --default-index http://USER:PASSWORD@localhost:8080/pypi/simple/ acme-utils
+```
+
+Never use `--extra-index-url`: pip would mix the two indexes, and an outsider could replace a private package by publishing its name on PyPI.
 
 ## Docker
 

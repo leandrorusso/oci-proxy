@@ -47,7 +47,7 @@ oci_proxy/
     __init__.py         the list of available ecosystems
     npm/                everything about npm
       routes/           the URLs, grouped by topic
-    pypi/               everything about Python (phase 2)
+    pypi/               everything about Python
     maven/              everything about Maven (phase 4)
 tests/
   unit/                 no network
@@ -77,6 +77,8 @@ Each library is imported in one place only, behind an interface of ours that sho
 | cachetools | `core/cache.py` | `Cache` |
 | pydantic-settings | `core/config.py` | `Settings`, `ConfigError` |
 | semver | `ecosystems/npm/names.py` | `is_version` |
+| packaging | `ecosystems/pypi/standards.py` | `Release`, `CoreMetadata`, `parse_filename` |
+| python-multipart | `ecosystems/pypi/form.py` | `UploadForm` |
 
 ruff rejects any other import. FastAPI is the exception: it is the framework, and wrapping it would mean writing another one. It stays in `app.py`, `core/ecosystem.py`, `core/http/`, and the ecosystems; storage and the registry client do not know it.
 
@@ -91,11 +93,11 @@ ruff rejects any other import. FastAPI is the exception: it is the framework, an
 
 Patterns are there to keep the code simple. A pattern that does not remove a concrete problem is not used. Inheritance is one level deep: `Ecosystem` and its implementations.
 
-Python 3.12 or later, asynchronous. Runtime dependencies: FastAPI, uvicorn, httpx, pydantic-settings, cachetools, semver.
+Python 3.12 or later, asynchronous. Runtime dependencies: FastAPI, uvicorn, httpx, pydantic-settings, cachetools, semver, packaging, python-multipart.
 
 ## 3. The ecosystem interface
 
-This is a draft: phase 0 validates it with npm and phase 2 with Python. After phase 2 it is considered stable.
+Validated with npm and Python, it is considered stable.
 
 ### What the core provides
 
@@ -113,7 +115,7 @@ class Location:
 class Upload:
     """One published file, already validated by the ecosystem."""
 
-    package: str                 # As declared by the client, not normalized
+    package: str  # As declared by the client, not normalized
     version: str
     tag: str  # OCI tag, unique for this file
     filename: str
@@ -205,7 +207,7 @@ An ecosystem can add handlers for features only it has, such as npm dist-tags.
 
 1. Create `ecosystems/<name>/` with a class that implements `Ecosystem`.
 2. Add it to the list in `ecosystems/__init__.py`.
-3. Run the shared contract tests against it, and add tests with its real clients.
+3. Describe its requests in `tests/support/ecosystems.py`, so that the shared contract tests run against it, and add tests with its real clients.
 4. Document its client configuration.
 
 **Acceptance rule:** adding an ecosystem must not change `core/` or the other ecosystems. If it seems necessary, the change to `core/` goes first, in its own pull request, with the reason explained.
@@ -326,13 +328,15 @@ The first published version always receives `latest`.
 |---|---|
 | `GET /pypi/simple/<name>/` | File list, as HTML (PEP 503) and JSON (PEP 691) |
 | `GET /pypi/files/<name>/<file>` | Download, streamed |
-| `GET /pypi/files/<name>/<file>.metadata` | Metadata only (PEP 658), to resolve dependencies without downloading the wheel |
+| `GET /pypi/files/<name>/<file>.metadata` | Metadata only (PEP 658), wheels only, to resolve dependencies without downloading the wheel |
 | `POST /pypi/legacy/` | Upload from twine, uv, poetry; 409 if the file exists |
 | `GET /pypi/simple/<non-private>/` | Redirect to PyPI |
 
-On publish, oci-proxy verifies the SHA-256, that the file name is a valid wheel or sdist, and that it matches the `METADATA` inside. `requires-python` must be exposed, otherwise pip may choose incompatible versions.
+On publish, oci-proxy verifies the SHA-256, that the file name is a valid wheel or sdist, and that the name and version match the ones in the form and in the metadata inside. `requires-python` must be exposed, otherwise pip may choose incompatible versions.
 
-Yanking (PEP 592) is postponed.
+`PYPI_PRIVATE` uses normalized names: a pattern with `_`, `.` or `--` would match nothing and send private names to PyPI, so it stops the startup.
+
+Yanking (PEP 592) and `.zip` sdists are not supported.
 
 ## 8. Private and public packages
 
@@ -437,14 +441,15 @@ twine upload --repository-url https://packages.example.com/pypi/legacy/ dist/*
 
 ## 15. Current state
 
-Done: the `Ecosystem` interface, npm as its first implementation (§6), the public redirect, the check of the dependency rule.
+Done: phases 0, 1 and 2. npm (§6) and Python (§7) pass the same contract tests.
 
 Verified against `registry:3` (v3.1.5), in open, `htpasswd` and token mode:
 - publish and install with npm, install with pnpm and yarn, with a clean cache and public dependencies through the redirect;
-- dist-tags, immutable versions, scopes without collisions;
+- publish with twine and uv, install with pip, uv and poetry, also from an sdist;
+- dist-tags, immutable files, scopes without collisions;
 - read-only users, users without permissions, cache filled by another user;
 - the Docker image, without root and with a read-only filesystem, through `docker-compose.yaml` (`htpasswd` mode only).
 
 CI runs these checks on every push, with the dependency versions of `uv.lock`.
 
-Not verified yet: real Docker Hub, the shared contract tests (they need a second ecosystem), everything about Python and Maven, high load.
+Not verified yet: real Docker Hub, publishing with poetry, everything about Maven, high load.
