@@ -33,6 +33,7 @@ def running_proxy(tmp, registry_url, **env):
         "OCI_REGISTRY": registry_url,
         "OCI_NAMESPACE": "packages",
         "NPM_PRIVATE": "@corp/*,@one/*,@two/*",
+        "PYPI_PRIVATE": "corp-*",
         "HOST": "127.0.0.1",
         "PORT": "0",
     } | env

@@ -10,6 +10,7 @@ services:
       OCI_REGISTRY: http://registry:5000
       OCI_NAMESPACE: packages
       NPM_PRIVATE: "@acme/*"
+      PYPI_PRIVATE: "acme-*"
       PUBLIC_URL: http://localhost:8080
     read_only: true
     cap_drop: [ALL]

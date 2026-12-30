@@ -26,8 +26,10 @@ class Env:
     registry_url: str
     tmp: Path
 
-    def request(self, method, path, user="writer", base=None, **options):
-        headers = {"Authorization": f"Basic {encoded(user)}"} if user else {}
+    def request(self, method, path, user="writer", base=None, headers=None, **options):
+        headers = dict(headers or {})
+        if user:
+            headers["Authorization"] = f"Basic {encoded(user)}"
         url = (base or self.url) + path
         return httpx.request(method, url, headers=headers, timeout=30, **options)
 
@@ -35,9 +37,6 @@ class Env:
         body = publish_body(name, version, **options)
         path = "/npm/" + name.replace("/", "%2f")
         return self.request("PUT", path, user, base, json=body)
-
-    def versions(self, name, user="writer"):
-        return list(self.request("GET", f"/npm/{name}", user).json()["versions"])
 
 
 @pytest.fixture(scope="session", params=["open", "htpasswd", "token"])

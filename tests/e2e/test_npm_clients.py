@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from tests.support.ecosystems import ALL
 from tests.support.npm import NpmClient
 
 
@@ -51,7 +52,7 @@ def test_dist_tags_and_unpublish(env, tmp_path):
     refused = npm.run(lib, "unpublish", "@corp/tags@1.0.0", "--force", check=False)
     assert refused.returncode != 0
     assert npm.run(lib, "deprecate", "@corp/tags", "old", check=False).returncode != 0
-    assert env.versions("@corp/tags") == ["1.0.0"]
+    assert ALL["npm"].versions(env, "tags") == ["1.0.0"]
 
 
 @pytest.mark.parametrize("tool", ["pnpm", "yarn"])

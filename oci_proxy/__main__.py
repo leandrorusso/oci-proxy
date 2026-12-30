@@ -21,11 +21,12 @@ def main() -> None:
 
     try:
         settings = Settings.load([ecosystem.name for ecosystem in ECOSYSTEMS])
+        app = create_app(settings)
     except ConfigError as error:
         sys.exit(f"Configuration error: {error}")
 
     uvicorn.run(
-        create_app(settings),
+        app,
         host=os.environ.get("HOST", "0.0.0.0"),
         port=int(os.environ.get("PORT", "8080")),
         log_config=None,
