@@ -16,7 +16,7 @@ with the clients you already use and the registry you already run.
 <img src="docs/assets/architecture.svg" alt="npm, Python, Maven and Gradle clients talk to oci-proxy. Private packages are stored in your Docker registry, public ones are redirected to npmjs, PyPI and Maven Central.">
 
 > [!WARNING]
-> **Early development, not ready for production.** Everything below is tested with real clients against `registry:3`. Docker Hub has not been tested with a real account yet.
+> **Early development, not ready for production.** Everything below is tested with real clients against `registry:3`, on every change. Docker Hub was tested by hand with a real account.
 
 ## Why oci-proxy
 
@@ -69,7 +69,7 @@ Every setup is two short guides: one for the registry, one for the packages. Com
 | Registry | Status | Guide |
 |---|---|---|
 | Your own `registry:3` | Tested | [Self-hosted registry](docs/registries/self-hosted.md) |
-| Docker Hub | Preview, not tested with a real account | [Docker Hub](docs/registries/docker-hub.md) |
+| Docker Hub | Tested by hand, [with two gaps](docs/registries/docker-hub.md#what-has-been-tested) | [Docker Hub](docs/registries/docker-hub.md) |
 
 **2. What do you publish?**
 

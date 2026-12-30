@@ -384,7 +384,8 @@ The redirect must never carry credentials.
   - creating new repositories is refused until `ALLOW_CREATE=true` is set, to be enabled after setting the default privacy to Private.
 - Every package needs its own repository: the plan's limit on private repositories applies.
 - Manifest reads count towards pull limits: use `HEAD` requests and caching by digest.
-- **To be verified with a real account:** names with `__` and `.`, custom media types, the response for empty repositories, tag deletion.
+- An empty repository answers like a missing one, so `ALLOW_CREATE` is needed for its first publish too.
+- **Still to be verified with a real account:** the privacy of repositories created by a push, tag deletion.
 
 ## 12. Configuration
 
@@ -462,7 +463,9 @@ CI runs these checks on every push, with the dependency versions of `uv.lock`.
 
 A load test on one machine, with 100 clients, a package of 300 versions and 50 MB files, gave no errors, and downloads did not increase memory use. One process answers about 150 package lists per second, limited by its CPU.
 
-Not verified yet: real Docker Hub, `maven-plugin` packages.
+Verified by hand on Docker Hub, in private repositories created on the website: npm, with the names of D8; Python and Maven, with their files in a test repository, before D8 was decided.
+
+Not verified yet: the open points of §11, `maven-plugin` packages.
 
 ## 16. Maven API
 
