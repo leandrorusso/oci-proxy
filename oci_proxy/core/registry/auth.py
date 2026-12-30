@@ -101,6 +101,9 @@ def _basic(user: Credentials | None) -> str | None:
 
 def _read_token(response: httpx.Response) -> tuple[str, int]:
     """Return the token and its lifetime in seconds."""
+    if response.status_code == 401 and "insufficient scope" in response.text:
+        # Docker Hub, when an access token is read-only or cannot delete.
+        raise RegistryError(403, "this access token does not allow the operation")
     if response.status_code in {400, 401, 403}:
         raise RegistryError(401, "the registry rejected these credentials")
     if response.status_code == 429:

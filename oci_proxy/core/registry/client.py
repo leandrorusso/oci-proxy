@@ -44,6 +44,14 @@ class Registry:
         """Raise unless the registry accepts these credentials."""
         await self._send("GET", "/v2/", Access(user), expect=200)
 
+    async def is_open(self) -> bool:
+        """Tell whether the registry works without any authentication."""
+        # No token here: Docker Hub gives one to anonymous users too, only to read public images.
+        response = await self._send_once("GET", self._url.join("/v2/"), None, None, None, False)
+        if response.status_code not in {200, 401}:
+            raise await _error(response)
+        return response.status_code == 200
+
     async def tags(self, repository: str, user: Credentials | None) -> list[str]:
         """Return every tag of a repository."""
         access = Access(user, repository)
