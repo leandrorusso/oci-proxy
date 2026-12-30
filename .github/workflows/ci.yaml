@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  UV_FROZEN: "1" # Fail instead of changing uv.lock.
+  UV_PYTHON: "3.12"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv lock --check
+        env:
+          UV_FROZEN: "0"
+      - run: uv sync --extra dev
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy
+      - run: uv run --no-sync lint-imports
+      - run: uv run --no-sync pytest tests/unit
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [open, htpasswd, token]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: npm install --global pnpm yarn
+      - run: uv sync --extra dev
+      - name: Extract the registry binary
+        run: docker cp "$(docker create registry:3)":/bin/registry "$RUNNER_TEMP/registry"
+      - run: REGISTRY_BIN="$RUNNER_TEMP/registry" uv run --no-sync pytest tests/e2e -rs -k ${{ matrix.mode }}
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Start the example
+        run: |
+          mkdir auth
+          docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn alice secret > auth/htpasswd
+          docker compose up --build --detach --wait
+      - name: Check that users are recognized
+        run: |
+          url=http://localhost:8080/npm/-/whoami
+          curl --fail --silent --show-error --user alice:secret "$url"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' --user alice:wrong "$url")" = 401
+      - if: failure()
+        run: docker compose logs

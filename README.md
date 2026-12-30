@@ -5,10 +5,10 @@ Publish and install private packages using the Docker registry you already have.
 > **Status:** early development, npm only, not ready for production. See [SPEC.md](SPEC.md) for the design and roadmap.
 
 ```bash
-pip install -e '.[dev]'
+uv sync --extra dev
 
 # Start the proxy on port 8080. Packages in the @acme scope are private, the others come from npmjs
-OCI_REGISTRY=http://localhost:5000 OCI_NAMESPACE=packages NPM_PRIVATE='@acme/*' python -m oci_proxy
+OCI_REGISTRY=http://localhost:5000 OCI_NAMESPACE=packages NPM_PRIVATE='@acme/*' uv run oci-proxy
 ```
 
 ```ini
@@ -34,6 +34,7 @@ npm login --auth-type=legacy --registry=http://localhost:8080/npm/
 ## Development
 
 ```bash
+source .venv/bin/activate
 ruff check . && ruff format --check . && mypy && lint-imports
 pytest tests/unit
 
@@ -41,4 +42,4 @@ pytest tests/unit
 REGISTRY_BIN=/path/to/registry pytest tests/e2e
 ```
 
-pnpm and yarn are tested if installed.
+pnpm and yarn are tested if installed. CI runs all of this on every push.
