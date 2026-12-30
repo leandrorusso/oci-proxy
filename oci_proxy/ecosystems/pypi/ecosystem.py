@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, Response
 from oci_proxy.core.config import ConfigError, Settings
 from oci_proxy.core.ecosystem import Ecosystem
 from oci_proxy.core.errors import InvalidName, NotFound
-from oci_proxy.core.storage import ArtifactStore, Listing, Upload, file_tag
+from oci_proxy.core.storage import ArtifactStore, Listing, Upload, file_tag, repository_name
 from oci_proxy.ecosystems.pypi import routes
 from oci_proxy.ecosystems.pypi.simple_index import render_index
 from oci_proxy.ecosystems.pypi.standards import normalize_name, parse_filename
@@ -36,8 +36,8 @@ class Pypi(Ecosystem):
             raise InvalidName(f"{raw_name!r} is not a valid Python package name") from error
 
     def repository(self, package: str) -> str:
-        """acme-utils -> pypi-acme-utils"""
-        return f"pypi-{package}"
+        """acme-utils -> pypi_acme-utils"""
+        return repository_name(self.name, package, package)
 
     def tag_for(self, package: str, filename: str) -> str:
         """acme_utils-1.2.0.tar.gz -> 1.2.0-<hash>"""

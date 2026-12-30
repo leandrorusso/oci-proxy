@@ -51,14 +51,15 @@ def test_public_names_and_versions_are_redirected(env, path):
     assert answer.headers["location"] == "https://registry.npmjs.org" + path.replace("%2f", "/")
 
 
-@pytest.mark.parametrize("name", ["@CORP%2fui", "@corp%2fa__b", "@corp%2f..%2fetc", "@corp"])
+@pytest.mark.parametrize("name", ["@corp%2f_", "@corp%2f..%2fetc", "@corp"])
 def test_unstorable_names_are_refused(env, name):
     assert env.request("GET", f"/npm/{name}").status_code == 400
     assert env.request("PUT", f"/npm/{name}", json={}).status_code == 400
 
 
-def test_single_private_versions_are_not_redirected(env):
-    assert env.request("GET", "/npm/@corp/missing/1.0.0").status_code == 404
+@pytest.mark.parametrize("path", ["@CORP%2fui", "@corp%2fa__b", "@corp/missing/1.0.0"])
+def test_unusual_private_names_are_not_redirected(env, path):
+    assert env.request("GET", f"/npm/{path}").status_code == 404
 
 
 def test_declared_name_must_match_the_url(env):

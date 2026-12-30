@@ -262,12 +262,12 @@ CI rejects a pull request that fails formatting and linting (ruff), type checkin
 | | npm | Python | Maven |
 |---|---|---|---|
 | Package | `@acme/ui` | `acme-utils` | `com.acme:core` |
-| Repository | `<ns>/npm-acme__ui` | `<ns>/pypi-acme-utils` | `<ns>/maven-com.acme__core` |
+| Repository | `<ns>/npm_acme_ui` | `<ns>/pypi_acme-utils` | `<ns>/maven_com-acme_core_<hash>` |
 | Files per version | 1 | many (wheels, sdist) | many (pom, jar, sources) |
 | Tag | `1.2.0` | `1.2.0-<hash>` | `1.2.0-<hash>` |
 | Aliases | dist-tags: `latest`, `beta` | none | none |
 
-`<hash>` is the first 12 hexadecimal characters of the SHA-256 of the file name.
+In a tag, `<hash>` is the first 12 hexadecimal characters of the SHA-256 of the file name. In a repository, of the package name.
 
 **Why one tag per file.** pyoci uses one index per version, which must be read and rewritten for every uploaded file: two simultaneous uploads can erase each other. With one tag per file the problem does not exist, even with several replicas.
 
@@ -296,10 +296,15 @@ CI rejects a pull request that fails formatting and linting (ruff), type checkin
 > Media types and annotations stay in the stored data forever: they do not change after the first release.
 
 ### Naming rules
-The conversion must be free of collisions. Names that cannot be represented are rejected with a clear error, never changed silently.
-- **npm:** lowercase scope and name, separated by `.`, `-` or a single `_`. `__` is reserved. Versions with `+build` are rejected.
-- **Python:** name normalized as in PEP 503. In the tag, `+` becomes `-` and `!` becomes `_`; the original version stays in the metadata.
-- **Maven:** same rules as npm for `groupId` and `artifactId`, joined by `__`. Uppercase letters are rejected (D8).
+A repository is `<ecosystem>_<group>_<name>`, or `<ecosystem>_<name>` where there are no groups. `_` only separates the parts, so two packages never share a repository. One function in `core/storage/names.py` applies the rule for every ecosystem.
+
+Each part keeps lowercase letters, digits and single hyphens. If anything else is in the name, it becomes `-`, and a hash of the original name is added at the end: `com.acme:core` and `com-acme:core` stay apart.
+
+- **npm:** private packages need a scope. Versions with `+build` are rejected.
+- **Python:** names are normalized as in PEP 503, so they never need the hash. In the tag, `+` becomes `-` and `!` becomes `_`; the original version stays in the metadata.
+- **Maven:** almost every group has a dot, so almost every repository has the hash.
+
+> Like media types, these names do not change after the first release: existing packages would not be found.
 
 Manifests not written by oci-proxy are ignored.
 
@@ -439,7 +444,7 @@ twine upload --repository-url https://packages.example.com/pypi/legacy/ dist/*
 | D5 | Library for the OCI client | **Internal client**, the only exception to "libraries first". Tested in December 2026 against `registry:3`. oras-py 0.2.44: deleting an alias deletes the version, push fails with token authentication, and `get_manifest` uses the server's own `docker login` instead of the user's credentials. python-dxf 12.1.1: refuses to authenticate over HTTP, so it excludes registries on an internal network. To be reconsidered if that changes |
 | D6 | Language and code guidelines | **Decided:** English everywhere, rules of §4 |
 | D7 | Extensibility | **Decided:** common interface of §3 |
-| D8 | Uppercase letters in Maven names | **Decided:** rejected. OCI repository names are lowercase, and two packages must never share one |
+| D8 | Repository names | **Decided:** `<ecosystem>_<group>_<name>`, with a hash when a part has characters other than lowercase letters, digits and single `-`. The Docker Hub website refuses `__`, and its documentation does not allow `.`. A `-` between the parts would be ambiguous: `@acme/ui-kit` and `@acme-ui/kit` |
 
 ## 15. Current state
 

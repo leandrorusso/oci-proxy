@@ -24,7 +24,7 @@ class Npm(Ecosystem):
         return names.check_name(raw_name)
 
     def repository(self, package: str) -> str:
-        """@acme/ui -> npm-acme__ui"""
+        """@acme/ui -> npm_acme_ui"""
         return names.repository(package)
 
     def tag_for(self, package: str, filename: str) -> str:

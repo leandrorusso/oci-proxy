@@ -32,7 +32,7 @@ docker run -d --name oci-proxy -p 127.0.0.1:8080:8080 \
 
 Set only the `*_PRIVATE` variables of the ecosystems you use. They list the names that belong to you: see [Security](../security.md).
 
-Packages appear next to your images, under the namespace: `packages/npm-acme__ui`, `packages/pypi-acme-utils`, `packages/maven-com.acme__core`.
+Packages appear next to your images, under the namespace: `packages/npm_acme_ui`, `packages/pypi_acme-utils`, `packages/maven_com-acme_core_0c3e71c57287`.
 
 Good to know:
 

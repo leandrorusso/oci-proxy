@@ -3,7 +3,7 @@ import pytest
 from oci_proxy.core.config import ConfigError, Settings
 from oci_proxy.core.errors import InvalidName, InvalidUpload
 from oci_proxy.ecosystems.maven import Maven
-from oci_proxy.ecosystems.maven.layout import parse_path, repository
+from oci_proxy.ecosystems.maven.layout import parse_path
 from oci_proxy.ecosystems.maven.pom import check_pom
 from tests.support.maven import pom
 
@@ -23,13 +23,6 @@ def test_paths():
 def test_malformed_paths(path):
     with pytest.raises(InvalidName):
         parse_path(path)
-
-
-def test_repositories():
-    assert repository("com.acme:core") == "maven-com.acme__core"
-    for name in ("com.Acme:core", "com.acme:Core", "com:a__b", "com.acme:core_", "com..a:b"):
-        with pytest.raises(InvalidName):
-            repository(name)
 
 
 @pytest.mark.parametrize("pattern", ["com.acme.*", "com.acme", "a:b:c"])

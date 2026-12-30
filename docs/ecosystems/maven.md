@@ -107,7 +107,6 @@ gradle publish
 ## Limits
 
 - **No SNAPSHOT versions:** published files never change. Publish release versions.
-- Group and artifact need lowercase letters and digits, separated by `.`, `-` or a single `_`.
 - Plugin prefixes (`mvn acme:run`) do not work for private plugins: use the full coordinates.
 
 ## If something goes wrong

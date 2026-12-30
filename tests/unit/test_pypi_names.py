@@ -15,7 +15,7 @@ def pypi(*patterns):
 def test_private_names_ignore_spelling():
     for name in ("acme-utils", "Acme.Utils", "acme__utils", "ACME_UTILS"):
         location = pypi("acme-*").locate(name)
-        assert location.package == "acme-utils" and location.repository == "pypi-acme-utils"
+        assert location.package == "acme-utils" and location.repository == "pypi_acme-utils"
     assert pypi("acme-*").locate("requests") is None
 
 
