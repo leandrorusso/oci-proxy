@@ -20,6 +20,16 @@ The reverse proxy must accept uploads as large as `MAX_BODY_MB`. nginx stops at 
 
 ## Container
 
+The image is `ghcr.io/leandrorusso/oci-proxy`, for Intel and ARM. Tags: `0.1.0` is one release, `0.1` follows its fixes, `latest` is the newest.
+
+Images are signed by the release workflow. To verify one with [cosign](https://github.com/sigstore/cosign):
+
+```bash
+cosign verify ghcr.io/leandrorusso/oci-proxy:0.1.0 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/leandrorusso/oci-proxy/.github/workflows/release.yaml@refs/tags/v0.1.0
+```
+
 The image runs without root and works with a read-only filesystem, as in [`docker-compose.yaml`](../docker-compose.yaml). It has no volumes. `GET /health` tells whether the process is up; it does not check the registry.
 
 An upload is held in memory while it is published, so leave room for `MAX_BODY_MB` times the uploads you expect at the same moment. Downloads are streamed.

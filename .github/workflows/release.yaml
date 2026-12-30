@@ -1,0 +1,51 @@
+# Publishes the Docker image when a tag such as v0.1.0 is pushed. See CONTRIBUTING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yaml
+
+  image:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # Signs as this workflow, without a key to keep secret.
+    steps:
+      # Pinned by hash: these actions run with permission to publish.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check that the tag is the version of the package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep --line-regexp --fixed-strings "version = \"$version\"" pyproject.toml
+          grep --line-regexp --fixed-strings "__version__ = \"$version\"" oci_proxy/__init__.py
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Check that the ARM image starts # CI already tried the other one.
+        run: |
+          docker buildx build --platform linux/arm64 --load --tag arm .
+          docker run --rm --platform linux/arm64 arm python -c "import oci_proxy.app"
+      - name: Publish and sign
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --platform linux/amd64,linux/arm64 --push --metadata-file image.json \
+            --tag "$IMAGE:$VERSION" --tag "$IMAGE:${VERSION%.*}" --tag "$IMAGE:latest" .
+          cosign sign --yes "$IMAGE@$(jq --raw-output '."containerimage.digest"' image.json)"

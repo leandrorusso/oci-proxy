@@ -24,11 +24,7 @@ oci-proxy itself needs no credentials.
 
 ## 3. Start oci-proxy
 
-There is no published image yet, so build it from this repository:
-
 ```bash
-docker build -t oci-proxy .
-
 docker run -d --name oci-proxy -p 127.0.0.1:8080:8080 \
   -e OCI_REGISTRY=docker.io \
   -e OCI_NAMESPACE=your-dockerhub-user \
@@ -36,7 +32,7 @@ docker run -d --name oci-proxy -p 127.0.0.1:8080:8080 \
   -e NPM_PRIVATE='@acme/*' \
   -e PYPI_PRIVATE='acme-*' \
   -e MAVEN_PRIVATE='com.acme:*,com.acme.*:*' \
-  oci-proxy
+  ghcr.io/leandrorusso/oci-proxy:0.1
 ```
 
 - `OCI_NAMESPACE` is your user or organization name.

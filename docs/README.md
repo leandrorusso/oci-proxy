@@ -10,7 +10,7 @@ Reference:
 - [Configuration](configuration.md): every environment variable
 - [Deployment](deployment.md): TLS, limits, replicas
 - [Security](security.md): private names, credentials, immutable releases
-- [Development](development.md): running the checks, adding an ecosystem
-- [Specification](../SPEC.md): design, storage format, decisions
+- [Design](design.md): architecture, storage format, decisions
+- [Contributing](../CONTRIBUTING.md): running the checks, adding an ecosystem
 
 The guides use `http://localhost:8080` as the address of oci-proxy, `alice` as the user and `acme` as your organization. Replace them with yours.
