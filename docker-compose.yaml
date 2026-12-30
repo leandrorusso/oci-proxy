@@ -1,0 +1,33 @@
+# Example: oci-proxy with its own registry. See "Docker" in README.md to create the first user.
+services:
+  oci-proxy:
+    build: .
+    depends_on: [registry]
+    ports:
+      # Local only: put a reverse proxy with TLS in front before exposing it.
+      - "127.0.0.1:8080:8080"
+    environment:
+      OCI_REGISTRY: http://registry:5000
+      OCI_NAMESPACE: packages
+      NPM_PRIVATE: "@acme/*"
+      PUBLIC_URL: http://localhost:8080
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Not published: only oci-proxy can reach it.
+  registry:
+    image: registry:3
+    environment:
+      REGISTRY_AUTH_HTPASSWD_REALM: registry
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+      REGISTRY_STORAGE_DELETE_ENABLED: "true" # Needed by `npm dist-tag rm`.
+      OTEL_TRACES_EXPORTER: none
+    volumes:
+      - ./auth:/auth:ro
+      - packages:/var/lib/registry
+    restart: unless-stopped
+
+volumes:
+  packages:

@@ -440,8 +440,9 @@ Done: the `Ecosystem` interface, npm as its first implementation (§6), the publ
 Verified against `registry:3` (v3.1.5), in open, `htpasswd` and token mode:
 - publish and install with npm, install with pnpm, with a clean cache and public dependencies through the redirect;
 - dist-tags, immutable versions, scopes without collisions;
-- read-only users, users without permissions, cache filled by another user.
+- read-only users, users without permissions, cache filled by another user;
+- the Docker image, without root and with a read-only filesystem, through `docker-compose.yaml` (`htpasswd` mode only).
 
-Missing from phase 0: CI, Dockerfile. Missing from phase 1: a test with yarn.
+Missing from phase 0: CI. Missing from phase 1: a test with yarn.
 
 Not verified yet: real Docker Hub, the shared contract tests (they need a second ecosystem), everything about Python and Maven, high load.
