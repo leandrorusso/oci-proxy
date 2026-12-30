@@ -1,7 +1,7 @@
 # Example: oci-proxy with its own registry. See docs/registries/self-hosted.md to create the first user.
 services:
   oci-proxy:
-    build: .
+    image: ghcr.io/leandrorusso/oci-proxy:latest
     depends_on: [registry]
     ports:
       # Local only: put a reverse proxy with TLS in front before exposing it.

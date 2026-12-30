@@ -43,7 +43,7 @@ git clone https://github.com/leandrorusso/oci-proxy.git && cd oci-proxy
 mkdir -p auth
 docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn alice 'a-password' > auth/htpasswd
 
-docker compose up -d --build --wait
+docker compose up -d --wait
 ```
 
 Now publish a first npm package:

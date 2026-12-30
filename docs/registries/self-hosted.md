@@ -9,8 +9,10 @@ Step 1 of 2. Store packages in a Docker registry that you run.
 ```bash
 mkdir -p auth
 docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn alice 'a-password' > auth/htpasswd
-docker compose up -d --build --wait
+docker compose up -d --wait
 ```
+
+The example uses the `latest` image. To update it, run `docker compose pull`, then `docker compose up -d` again.
 
 To add users, append more lines to `auth/htpasswd` with `>>`. With `htpasswd`, every user can read and publish everything: for finer permissions the registry needs a token service.
 
@@ -36,6 +38,13 @@ Good to know:
 - Removing npm dist-tags needs `REGISTRY_STORAGE_DELETE_ENABLED=true` on the registry.
 - Registries with Basic or token authentication work. Harbor, GHCR and others speak the same protocol but have not been tested.
 
+## Registries without authentication
+
+They work, and installing needs no credentials. To publish, npm, uv and twine insist on having some, even if the registry ignores them: use any user and password, such as `any` and `any`, where the guides say `alice`.
+
+> [!WARNING]
+> Whoever can reach oci-proxy can then publish and read every package. Keep both oci-proxy and the registry on a network you trust. oci-proxy logs a warning at startup.
+
 ## Check that it works
 
 ```bash
@@ -43,6 +52,6 @@ curl http://localhost:8080/health
 docker logs oci-proxy   # or: docker compose logs oci-proxy
 ```
 
-The log lists your private names, and warns if the registry accepts anonymous users.
+The log lists your private names.
 
 **Next, step 2:** [npm](../ecosystems/npm.md) · [Python](../ecosystems/python.md) · [Maven and Gradle](../ecosystems/maven.md)

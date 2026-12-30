@@ -59,7 +59,9 @@ jobs:
         run: |
           mkdir auth
           docker run --rm --entrypoint htpasswd httpd:2-alpine -Bbn alice secret > auth/htpasswd
-          docker compose up --build --detach --wait
+          # Test this version, not the published one that the example uses.
+          docker build --tag ghcr.io/leandrorusso/oci-proxy:latest .
+          docker compose up --detach --wait
       - name: Check that users are recognized
         run: |
           url=http://localhost:8080/npm/-/whoami
