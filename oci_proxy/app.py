@@ -53,8 +53,7 @@ def _log_private_names(settings: Settings) -> None:
 async def _warn_if_open(registry: Registry, settings: Settings) -> None:
     """Warn when the registry has no access control."""
     try:
-        await registry.ping(None)
-        log.warning("%s accepts anonymous users: anyone can publish", settings.registry_url)
+        if await registry.is_open():
+            log.warning("%s accepts anonymous users: anyone can publish", settings.registry_url)
     except RegistryError as error:
-        if error.status != 401:
-            log.warning("registry check failed (%s): %s", error.status, error.message)
+        log.warning("registry check failed (%s): %s", error.status, error.message)

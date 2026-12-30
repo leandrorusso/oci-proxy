@@ -46,7 +46,7 @@ docker run -d --name oci-proxy -p 127.0.0.1:8080:8080 \
 |---|---|
 | `refusing to create ...` | Do step 1, then set `ALLOW_CREATE=true` |
 | `refusing to publish: the repository ... is public` | Make that repository private on Docker Hub |
-| `401` on the first publish of a package | Check the token. If it is right, create the repository by hand on Docker Hub, as private, and try again |
+| `this access token does not allow the operation` | Create a token with more permissions: write to publish, delete to remove dist-tags |
 | `IS PUBLIC` in the log | The package that was just published is exposed: make its repository private now |
 
 Docker Hub limits how much you can pull. oci-proxy caches package metadata in memory, but downloads still count.

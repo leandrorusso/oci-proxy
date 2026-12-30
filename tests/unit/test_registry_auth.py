@@ -42,6 +42,7 @@ def ping(registry_url, realm, token_answer):
         (httpx.Response(500), 502),
         (httpx.Response(429), 429),
         (httpx.Response(401), 401),
+        (httpx.Response(401, json={"details": "access token has insufficient scopes"}), 403),
     ],
 )
 def test_token_service_failures(answer, status):
@@ -51,3 +52,15 @@ def test_token_service_failures(answer, status):
 def test_credentials_are_not_sent_over_plain_http():
     status, hosts = ping("https://registry", "http://auth/token", httpx.Response(200))
     assert status == 502 and hosts == []
+
+
+def test_only_a_registry_without_authentication_is_open():
+    async def is_open(status):
+        transport = httpx.MockTransport(lambda request: httpx.Response(status))
+        async with httpx.AsyncClient(transport=transport) as http:
+            return await Registry("https://registry", http).is_open()
+
+    assert asyncio.run(is_open(200))
+    assert not asyncio.run(is_open(401))
+    with pytest.raises(RegistryError):
+        asyncio.run(is_open(500))
